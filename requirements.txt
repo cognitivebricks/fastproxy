@@ -15,7 +15,7 @@ pyOpenSSL==25.3.0                 # SSL certificate expiry checking (upgraded)
 
 # SSL/ACME dependencies (for auto-SSL)
 acme==5.1.0                       # ACME protocol for Let's Encrypt
-certbot==5.1.0                    # Automatic SSL certificate management
+certbot==5.3.1                    # Automatic SSL certificate management
 
 # Optional dependencies for production
 python-multipart==0.0.12
