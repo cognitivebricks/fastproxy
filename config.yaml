@@ -1,0 +1,320 @@
+# ============================================================================
+# FastProxy Configuration File
+# ============================================================================
+# All proxy settings are configured through this file.
+# Changes require FastProxy restart to take effect.
+# 
+# NOTE: This is the PRODUCTION configuration.
+# For demo/development, use config.demo.yaml
+# ============================================================================
+
+# ----------------------------------------------------------------------------
+# Automatic HTTPS Configuration
+# ----------------------------------------------------------------------------
+auto_https:
+  enabled: true  # Enable for production with valid domain
+  domain: "deepskilling.com"  # Your domain name
+  email: "admin@deepskilling.com"  # Email for Let's Encrypt
+  staging: false  # Set to true for testing, false for production certs
+  auto_renew: true
+  check_interval_hours: 24
+
+# ----------------------------------------------------------------------------
+# Routes Configuration
+# ----------------------------------------------------------------------------
+# Define routing rules for incoming requests.
+# Routes are matched by prefix (longest match wins).
+# 
+# FOR DEMO: These routes work with the included management webapp
+#   - /api → Management API Backend (port 8001)
+#   - / → Management UI Frontend (port 3000)
+# 
+# FOR PRODUCTION: Replace these with your actual backend services
+# ----------------------------------------------------------------------------
+routes:
+  # Management API routes (for webapp demo)
+  - path: /api
+    target: http://127.0.0.1:8001
+    strip_path: false  # Keep /api prefix for backend routing
+  
+  # Management UI frontend (for webapp demo)
+  # Replace with your production frontend
+  - path: /
+    target: http://127.0.0.1:3000
+    strip_path: false
+
+# ----------------------------------------------------------------------------
+# HTTP Caching Configuration (MVP - In-Memory Only)
+# ----------------------------------------------------------------------------
+# Caches GET/HEAD responses to improve performance and reduce backend load.
+# 
+# enabled: Enable/disable caching
+# default_ttl: Default time-to-live in seconds (can be overridden by Cache-Control)
+# max_size: Maximum number of entries to store (LRU eviction)
+# cache_methods: HTTP methods to cache (typically GET and HEAD)
+# bypass_paths: Paths that should never be cached
+# ----------------------------------------------------------------------------
+cache:
+  enabled: true
+  default_ttl: 300  # 5 minutes
+  max_size: 1000   # Max entries (adjust based on memory)
+  cache_methods: ["GET", "HEAD"]
+  bypass_paths: ["/admin", "/auth", "/audit", "/cache"]
+
+# ----------------------------------------------------------------------------
+# Rate Limiting Configuration
+# ----------------------------------------------------------------------------
+rate_limit:
+  requests_per_minute: 1000  # Adjust based on your needs
+
+# ----------------------------------------------------------------------------
+# CORS Configuration
+# ----------------------------------------------------------------------------
+cors:
+  allow_origins: 
+    - "http://localhost:3000"  # Local development
+    - "http://localhost:8001"
+    - "http://44.200.74.124:8080"
+    - "http://deepskilling.com"
+    - "https://deepskilling.com"
+    - "http://www.deepskilling.com"
+    - "https://www.deepskilling.com"
+  allow_credentials: true
+  allow_methods: ["GET", "POST", "PUT", "DELETE", "OPTIONS", "PATCH"]
+  allow_headers: ["Content-Type", "Authorization", "X-Requested-With"]
+
+# ----------------------------------------------------------------------------
+# Request Body Size Limit
+# ----------------------------------------------------------------------------
+# Maximum size of incoming request bodies in bytes.
+# Requests exceeding this limit will receive HTTP 413 error.
+#
+# Examples:
+#   - 1048576 = 1 MB
+#   - 10485760 = 10 MB
+#   - 104857600 = 100 MB
+# ----------------------------------------------------------------------------
+max_body_size: 10485760  # 10 MB in bytes
+
+# ----------------------------------------------------------------------------
+# Proxy Settings (HTTP Client Configuration)
+# ----------------------------------------------------------------------------
+# Controls how FastProxy connects to backend servers.
+#
+# timeout: Maximum time to wait for backend response (in seconds)
+# max_keepalive_connections: Keep-alive connection pool size
+# max_connections: Maximum total concurrent connections to backends
+#
+# Tuning tips:
+#   - Increase timeout for slow backends
+#   - Increase connection limits for high-traffic scenarios
+# ----------------------------------------------------------------------------
+proxy_settings:
+  timeout: 30.0  # seconds
+  max_keepalive_connections: 100
+  max_connections: 200
+
+# ----------------------------------------------------------------------------
+# WAF (Web Application Firewall) Configuration - MVP
+# ----------------------------------------------------------------------------
+# Protects against common web attacks (SQL injection, XSS)
+#
+# enabled: Enable/disable WAF
+# mode: Operating mode
+#   - block: Block malicious requests (production)
+#   - log: Log attacks but allow requests (testing/tuning)
+#   - off: Disable WAF completely
+# whitelist_ips: IP addresses to bypass WAF checks
+# rules: Individual rule configuration
+# ----------------------------------------------------------------------------
+waf:
+  enabled: true
+  mode: block  # block, log, or off
+  
+  # Whitelist IPs (bypass WAF for trusted sources)
+  whitelist_ips: []
+    # - "10.0.0.0/8"      # Internal network
+    # - "192.168.1.100"   # Trusted admin IP
+  
+  # Attack detection rules
+  rules:
+    # SQL Injection Detection
+    sql_injection:
+      enabled: true
+      severity: critical
+      action: block
+    
+    # Cross-Site Scripting (XSS) Detection
+    xss:
+      enabled: true
+      severity: high
+      action: block
+    
+    # Path Traversal / Directory Traversal
+    path_traversal:
+      enabled: true
+      severity: critical
+      action: block
+    
+    # Command Injection / RCE
+    command_injection:
+      enabled: true
+      severity: critical
+      action: block
+    
+    # Server-Side Request Forgery (SSRF)
+    ssrf:
+      enabled: true
+      severity: high
+      action: block
+    
+    # Local/Remote File Inclusion (LFI/RFI)
+    file_inclusion:
+      enabled: true
+      severity: high
+      action: block
+    
+    # XML External Entity (XXE) Injection
+    xxe:
+      enabled: true
+      severity: high
+      action: block
+    
+    # NoSQL Injection
+    nosql_injection:
+      enabled: true
+      severity: high
+      action: block
+    
+    # LDAP Injection
+    ldap_injection:
+      enabled: true
+      severity: high
+      action: block
+    
+    # Server-Side Template Injection (SSTI)
+    template_injection:
+      enabled: true
+      severity: high
+      action: block
+    
+    # HTTP Header Injection
+    header_injection:
+      enabled: true
+      severity: medium
+      action: block
+    
+    # Open Redirect
+    open_redirect:
+      enabled: true
+      severity: medium
+      action: block
+    
+    # Malicious File Upload
+    file_upload:
+      enabled: true
+      severity: medium
+      action: block
+    
+    # Sensitive Data Exposure
+    sensitive_data:
+      enabled: true
+      severity: medium
+      action: log  # Log only by default (avoid false positives)
+
+# ----------------------------------------------------------------------------
+# Security Settings
+# ----------------------------------------------------------------------------
+# Controls security features and protections.
+#
+# allow_private_ips: Allow proxying to private IP addresses (RFC 1918)
+#   - true: Allow internal IPs (required for internal services)
+#   - false: Block private IPs (SSRF protection for public proxies)
+# ----------------------------------------------------------------------------
+security:
+  allow_private_ips: true  # Required for internal service proxying
+
+# ----------------------------------------------------------------------------
+# Logging Configuration
+# ----------------------------------------------------------------------------
+# Controls logging verbosity and output.
+#
+# level: Logging level
+#   - DEBUG: Detailed information for debugging
+#   - INFO: General informational messages (recommended)
+#   - WARNING: Warning messages only
+#   - ERROR: Error messages only
+#   - CRITICAL: Critical errors only
+#
+# file: Log file path (optional)
+#   - If specified, logs are written to file AND console
+#   - If not specified, logs only to console
+#   - Example: "logs/fastproxy.log" or "/var/log/fastproxy/app.log"
+#
+# format: Log message format (optional)
+#   - Default: "%(asctime)s - %(name)s - %(levelname)s - %(message)s"
+#
+# max_size: Maximum log file size in MB before rotation (optional)
+#   - Default: 100 MB
+#
+# backup_count: Number of backup log files to keep (optional)
+#   - Default: 5
+# ----------------------------------------------------------------------------
+logging:
+  level: INFO  # DEBUG | INFO | WARNING | ERROR | CRITICAL
+  console: false  # Console logging disabled (file-only mode)
+  file: "logs/fastproxy.log"  # File logging enabled
+  format: "%(asctime)s - %(name)s - %(levelname)s - %(message)s"
+  max_size: 100  # MB
+  backup_count: 5
+  
+  # Audit logging to file (in addition to database)
+  audit_to_file:
+    enabled: true          # Log important audit events to file
+    log_errors: true       # Log 4xx and 5xx responses
+    log_slow_requests: true  # Log slow requests
+    slow_threshold_ms: 2000  # Threshold for slow requests (milliseconds)
+    log_admin_actions: true  # Log admin actions
+
+# ----------------------------------------------------------------------------
+# Plugin System Configuration
+# ----------------------------------------------------------------------------
+# Enables extensible plugin architecture for adding custom functionality.
+#
+# enabled: Enable/disable plugin system
+# directory: Directory containing plugins
+# auto_discover: Automatically discover and load all plugins in directory
+# load: Specific plugins to load with configuration
+#
+# Available plugin types:
+#   - Middleware: Request/response processing
+#   - Cache Backend: Alternative cache storage (Redis, Memcached)
+#   - Monitoring: Metrics collection and export
+#   - Auth: Custom authentication providers
+# ----------------------------------------------------------------------------
+plugins:
+  enabled: true  # Enable plugin system
+  directory: "plugins"  # Directory containing plugins
+  auto_discover: true  # Auto-discover and load all plugins
+  
+  # Specific plugin configurations
+  load:
+    # Redis Cache Backend Plugin (optional)
+    - name: "redis_cache"
+      enabled: false  # Disabled by default (requires Redis server)
+      config:
+        host: "localhost"
+        port: 6379
+        db: 0
+        # password: "your_redis_password"  # Uncomment if Redis has auth
+    
+    # Request Logger Plugin (optional)
+    - name: "request_logger"
+      enabled: false  # Disabled by default (verbose logging)
+      config:
+        log_headers: false  # Log request/response headers
+        log_body: false     # Log request/response body
+
+# ============================================================================
+# End of Configuration
+# ============================================================================
