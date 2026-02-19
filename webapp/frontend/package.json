@@ -15,7 +15,7 @@
     "axios": "1.13.5",
     "swr": "2.2.4",
     "lucide-react": "^0.294.0",
-    "clsx": "2.0.0",
+    "clsx": "2.1.1",
     "date-fns": "2.30.0"
   },
   "devDependencies": {
